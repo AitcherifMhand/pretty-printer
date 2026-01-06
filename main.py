@@ -1,0 +1,87 @@
+import json
+def create_file(file_content,file_name):
+    file = open(f"{file_name}.js","x")
+    for cnt in file_content:
+        file.write(cnt)
+    return file
+
+def handler(jsonCont):
+    if isinstance(jsonCont, dict):
+        node_type = jsonCont.get("type")
+        
+        match node_type:
+            case "ExpressionStatement":
+                return handler(jsonCont.get("expression"))
+            
+            case "BinaryExpression":
+                left = handler(jsonCont.get("left"))
+                operator = jsonCont.get("operator")
+                right = handler(jsonCont.get("right"))
+                return f"({left} {operator} {right})"
+            case  "CallExpression":
+                id_name = jsonCont.get("name") 
+                arguments = jsonCont.get("arguments",[])
+                args = []
+                for arg in arguments :
+                    args.append(handler(arguments))
+                return f'{id_name}({', '.join(args)})'
+
+            case "UpdateExpression":
+                op = jsonCont.get("operator")
+                arg = jsonCont.get("name")
+                return f'{arg}{op}'
+            case "BlockStatement":
+                return f"{handler(jsonCont.get("body"))}"
+            case "NumericLiteral":
+                return str(jsonCont.get("value"))
+            
+            case "Identifier":
+                return jsonCont.get("name")
+            
+            case "StringLiteral":
+                return f'"{jsonCont.get("value")}"'
+            case "VariableDeclaration":
+                declarations = jsonCont.get("declarations", [])
+                decl_strings = []
+                for decl in declarations:
+                    decl_strings.append(handler(decl))
+                return f"var {', '.join(decl_strings)}"
+            case "VariableDeclarator":
+                id_part = handler(jsonCont.get("id"))
+                init_part = handler(jsonCont.get("init"))
+                if init_part:
+                    return f"{id_part} = {init_part}"
+                else:
+                    return f"{id_part}" 
+            case "NullLiteral":
+                return "null"
+            case "WhileStatement":
+                test = handler(jsonCont.get("test"))
+                body =  handler(jsonCont.get("body","BlockStatement"))
+                return f"while {test} {body}" 
+            case _:
+                return ""
+    return ""
+
+def parsingJSON(file_path):
+    content = []
+    with(open(file_path,"r")) as f:
+        code = json.load(f)
+        code["program"]["body"]
+
+    return content
+if __name__ == "__main__":
+    print("============================")
+    print("   Welcome to Pretty Printer  ")
+    print("============================")
+    file = input("Enter the path of JSON file: ")
+    with open(file,"r") as f:
+        data = json.load(f)
+    content = []
+    statements = data["program"]["body"]
+    for stmt in statements:
+        result = handler(stmt)
+        content.append(result + ";\n")
+    filename = input("Enter the name of youor script : ")
+    create_file(content,filename)
+    print(f"{filename}.js' has been created.")
