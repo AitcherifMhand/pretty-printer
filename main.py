@@ -63,17 +63,44 @@ def handler(jsonCont):
                 test = handler(jsonCont.get("test"))
                 body =  handler(jsonCont.get("body"))
                 return f"while {test} {body}" 
+            case "IfStatement":
+                test = handler(jsonCont.get("test"))
+                consequent = handler(jsonCont.get("consequent"))
+                alternate = jsonCont.get("alternate")
+                if alternate:
+                    return f"if ({test}) {consequent} else {handler(alternate)}"
+                return f"if ({test}) {consequent}"
+
+            case "ForStatement":
+                init = handler(jsonCont.get("init"))
+                test = handler(jsonCont.get("test"))
+                update = handler(jsonCont.get("update"))
+                body = handler(jsonCont.get("body"))
+                return f"for ({init if init else ''}; {test if test else ''}; {update if update else ''}) {body}"
+
+            case "FunctionDeclaration":
+                id_name = handler(jsonCont.get("id"))
+                params = [handler(p) for p in jsonCont.get("params", [])]
+                body = handler(jsonCont.get("body"))
+                return f"function {id_name}({', '.join(params)}) {body}"
+
+            case "AssignmentExpression":
+                left = handler(jsonCont.get("left"))
+                operator = jsonCont.get("operator")
+                right = handler(jsonCont.get("right"))
+                return f"{left} {operator} {right}"
+                
             case _:
                 return ""
     return ""
 
-def parsingJSON(file_path):
-    content = []
-    with(open(file_path,"r")) as f:
-        code = json.load(f)
-        code["program"]["body"]
+# def parsingJSON(file_path):
+#     content = []
+#     with(open(file_path,"r")) as f:
+#         code = json.load(f)
+#         code["program"]["body"]
 
-    return content
+#     return content
 if __name__ == "__main__":
     print("============================")
     print("   Welcome to Pretty Printer  ")
