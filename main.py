@@ -6,6 +6,9 @@ def create_file(file_content,file_name):
     return file
 
 def handler(jsonCont):
+    if jsonCont is None:
+        return ""
+    
     if isinstance(jsonCont, dict):
         node_type = jsonCont.get("type")
         
@@ -18,24 +21,31 @@ def handler(jsonCont):
                 operator = jsonCont.get("operator")
                 right = handler(jsonCont.get("right"))
                 return f"({left} {operator} {right})"
-            case  "CallExpression":
+            
+            case "CallExpression":
                 id_name = handler(jsonCont.get("callee")) 
-                arguments = jsonCont.get("arguments",[])
+                arguments = jsonCont.get("arguments", [])
                 args = []
-                for arg in arguments :
+                for arg in arguments:
                     args.append(handler(arg))
-                return f'{id_name}({', '.join(args)})'
+                return f'{id_name}({", ".join(args)})'
 
             case "UpdateExpression":
                 op = jsonCont.get("operator")
                 arg = handler(jsonCont.get("argument"))
                 return f'{arg}{op}'
+            
             case "BlockStatement":
                 body = jsonCont.get("body", [])
                 res = []
                 for s in body:
-                    res.append(handler(s) + ";")
-                return "{\n        " + "\n        ".join(res) + "\n    }"
+                    stmt_result = handler(s)
+                    if stmt_result:  # Only add non-empty results
+                        res.append("    " + stmt_result)
+                if res:
+                    return "{\n" + "\n".join(res) + "\n}"
+                return "{}"
+            
             case "NumericLiteral":
                 return str(jsonCont.get("value"))
             
@@ -44,12 +54,14 @@ def handler(jsonCont):
             
             case "StringLiteral":
                 return f'"{jsonCont.get("value")}"'
+            
             case "VariableDeclaration":
                 declarations = jsonCont.get("declarations", [])
                 decl_strings = []
                 for decl in declarations:
                     decl_strings.append(handler(decl))
                 return f"var {', '.join(decl_strings)}"
+            
             case "VariableDeclarator":
                 id_part = handler(jsonCont.get("id"))
                 init_part = handler(jsonCont.get("init"))
@@ -57,12 +69,15 @@ def handler(jsonCont):
                     return f"{id_part} = {init_part}"
                 else:
                     return f"{id_part}" 
+            
             case "NullLiteral":
                 return "null"
+            
             case "WhileStatement":
                 test = handler(jsonCont.get("test"))
-                body =  handler(jsonCont.get("body"))
-                return f"while {test} {body}" 
+                body = handler(jsonCont.get("body"))
+                return f"while ({test}) {body}"
+            
             case "IfStatement":
                 test = handler(jsonCont.get("test"))
                 consequent = handler(jsonCont.get("consequent"))
@@ -89,11 +104,18 @@ def handler(jsonCont):
                 operator = jsonCont.get("operator")
                 right = handler(jsonCont.get("right"))
                 return f"{left} {operator} {right}"
-                
+            
+            case "BreakStatement":
+                return "break;"
+            
+            case "ContinueStatement":
+                return "continue;"
+            
+            case "EmptyStatement":
+                return ""
+            
             case _:
                 return ""
-    return ""
-
 # def parsingJSON(file_path):
 #     content = []
 #     with(open(file_path,"r")) as f:
