@@ -19,19 +19,23 @@ def handler(jsonCont):
                 right = handler(jsonCont.get("right"))
                 return f"({left} {operator} {right})"
             case  "CallExpression":
-                id_name = jsonCont.get("name") 
+                id_name = handler(jsonCont.get("callee")) 
                 arguments = jsonCont.get("arguments",[])
                 args = []
                 for arg in arguments :
-                    args.append(handler(arguments))
+                    args.append(handler(arg))
                 return f'{id_name}({', '.join(args)})'
 
             case "UpdateExpression":
                 op = jsonCont.get("operator")
-                arg = jsonCont.get("name")
+                arg = handler(jsonCont.get("argument"))
                 return f'{arg}{op}'
             case "BlockStatement":
-                return f"{handler(jsonCont.get("body"))}"
+                body = jsonCont.get("body", [])
+                res = []
+                for s in body:
+                    res.append(handler(s) + ";")
+                return "{\n        " + "\n        ".join(res) + "\n    }"
             case "NumericLiteral":
                 return str(jsonCont.get("value"))
             
@@ -57,7 +61,7 @@ def handler(jsonCont):
                 return "null"
             case "WhileStatement":
                 test = handler(jsonCont.get("test"))
-                body =  handler(jsonCont.get("body","BlockStatement"))
+                body =  handler(jsonCont.get("body"))
                 return f"while {test} {body}" 
             case _:
                 return ""
