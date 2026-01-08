@@ -33,7 +33,11 @@ def handler(jsonCont):
             case "UpdateExpression":
                 op = jsonCont.get("operator")
                 arg = handler(jsonCont.get("argument"))
-                return f'{arg}{op}'
+                prefix = jsonCont.get("prefix", False)
+                if prefix:
+                    return f'{op}{arg}'
+                else:
+                    return f'{arg}{op}'
             
             case "BlockStatement":
                 body = jsonCont.get("body", [])
@@ -113,7 +117,37 @@ def handler(jsonCont):
             
             case "EmptyStatement":
                 return ""
-            
+            case "BooleanLiteral":
+                value = jsonCont.get("value")
+                return "true" if value else "false"
+            case "MemberExpression":
+                obj = handler(jsonCont.get("object"))
+                prop = handler(jsonCont.get("property"))
+                computed = jsonCont.get("computed", False)
+                if computed:
+                    return f'{obj}[{prop}]'
+                else:
+                    return f'{obj}.{prop}'
+            case "LogicalExpression":
+                left = handler(jsonCont.get("left"))
+                operator = jsonCont.get("operator")
+                right = handler(jsonCont.get("right"))
+                return f"({left} {operator} {right})"
+            case "ObjectExpression":
+                properties = jsonCont.get("properties", [])
+                if not properties:
+                    return "{}"
+                prop_strings = []
+                for prop in properties:
+                    prop_strings.append(handler(prop))
+                return "{ " + ", ".join(prop_strings) + " }"
+            case "ObjectProperty":
+                key = handler(jsonCont.get("key"))
+                value = handler(jsonCont.get("value"))
+                shorthand = jsonCont.get("shorthand", False)
+                if shorthand:
+                    return key
+                return f"{key}: {value}"
             case _:
                 return ""
 # def parsingJSON(file_path):
