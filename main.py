@@ -1,4 +1,5 @@
 import json
+import argparse
 def create_file(file_content,file_name):
     file = open(f"{file_name}.js","x")
     for cnt in file_content:
@@ -21,7 +22,14 @@ def handler(jsonCont):
                 operator = jsonCont.get("operator")
                 right = handler(jsonCont.get("right"))
                 return f"({left} {operator} {right})"
-            
+            case "UnaryExpression":
+                operator = jsonCont.get("operator")
+                argument = handler(jsonCont.get("argument"))
+                prefix = jsonCont.get("prefix", True)
+                if prefix:
+                    return f"{operator}{argument}"
+                else:
+                    return f"{argument}{operator}"
             case "CallExpression":
                 id_name = handler(jsonCont.get("callee")) 
                 arguments = jsonCont.get("arguments", [])
@@ -117,6 +125,11 @@ def handler(jsonCont):
             
             case "EmptyStatement":
                 return ""
+            case "ReturnStatement":
+                argument = jsonCont.get("argument")
+                if argument:
+                    return f"return {handler(argument)}"
+                return "return"
             case "BooleanLiteral":
                 value = jsonCont.get("value")
                 return "true" if value else "false"
@@ -148,6 +161,30 @@ def handler(jsonCont):
                 if shorthand:
                     return key
                 return f"{key}: {value}"
+            case "SwitchStatement":
+                discriminant = handler(jsonCont.get("discriminant"))
+                cases = jsonCont.get("cases", [])
+                case_strings = []
+                for case in cases:
+                    case_strings.append(handler(case))
+                cases_body = "\n".join(case_strings)
+                return f"switch ({discriminant}) {{\n{cases_body}\n}}"           
+            case "SwitchCase":
+                test = jsonCont.get("test")
+                consequent = jsonCont.get("consequent", [])
+                if test is None:
+                    label = "    default:"
+                else:
+                    label = f"    case {handler(test)}:"
+                consequent_strings = []
+                for stmt in consequent:
+                    stmt_result = handler(stmt)
+                    if stmt_result:
+                        consequent_strings.append("        " + stmt_result + ";")
+                
+                if consequent_strings:
+                    return label + "\n" + "\n".join(consequent_strings)
+                return label
             case _:
                 return ""
 # def parsingJSON(file_path):
@@ -158,10 +195,15 @@ def handler(jsonCont):
 
 #     return content
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="A simple AST reverse program")
+    parser.add_argument("-j", "--json" ,help="Your Json AST")                 # positional argument
+    parser.add_argument("-n", "--name", help="Your filename")       # optional argument
+    args = parser.parse_args()
     print("============================")
     print("   Welcome to Pretty Printer  ")
     print("============================")
-    file = input("Enter the path of JSON file: ")
+    file = args.json if args.json else input("Enter the path of JSON file: ")
+    filename = args.name if args.name else input("Enter the name of your script: ")
     with open(file,"r") as f:
         data = json.load(f)
     content = []
@@ -169,6 +211,5 @@ if __name__ == "__main__":
     for stmt in statements:
         result = handler(stmt)
         content.append(result + ";\n")
-    filename = input("Enter the name of youor script : ")
     create_file(content,filename)
     print(f"{filename}.js' has been created.")
