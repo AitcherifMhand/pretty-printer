@@ -1,7 +1,7 @@
 import json
 import argparse
 def create_file(file_content,file_name):
-    file = open(f"{file_name}.js","x")
+    file = open(f"{file_name}.js","w")
     for cnt in file_content:
         file.write(cnt)
     return file
@@ -56,7 +56,7 @@ def handler(jsonCont):
                         res.append("    " + stmt_result)
                 if res:
                     return "{\n" + "\n".join(res) + "\n}"
-                return "{}"
+                return "{};"
             
             case "NumericLiteral":
                 return str(jsonCont.get("value"))
@@ -128,8 +128,8 @@ def handler(jsonCont):
             case "ReturnStatement":
                 argument = jsonCont.get("argument")
                 if argument:
-                    return f"return {handler(argument)}"
-                return "return"
+                    return f"return {handler(argument)};"
+                return "return;"
             case "BooleanLiteral":
                 value = jsonCont.get("value")
                 return "true" if value else "false"
@@ -185,6 +185,15 @@ def handler(jsonCont):
                 if consequent_strings:
                     return label + "\n" + "\n".join(consequent_strings)
                 return label
+            case "ThisExpression":
+                return "this"
+            case "NewExpression":
+                callee = handler(jsonCont.get("callee"))
+                arguments = jsonCont.get("arguments", [])
+                args = []
+                for arg in arguments:
+                    args.append(handler(arg))
+                return f'new {callee}({", ".join(args)})'
             case _:
                 return ""
 # def parsingJSON(file_path):
